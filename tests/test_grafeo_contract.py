@@ -283,9 +283,14 @@ class TestFilters:
     def test_no_match(self, indexed_db: grafeo.GrafeoDB, filters: dict) -> None:
         assert self._hits(indexed_db, filters) == set()
 
-    @pytest.mark.parametrize("value", [["x"], {"k": "x"}, None], ids=["list", "dict", "none"])
-    def test_compound_or_null_value_matches_nothing(self, indexed_db: grafeo.GrafeoDB, value: object) -> None:
+    @pytest.mark.parametrize("value", [["x"], {"k": "x"}], ids=["list", "dict"])
+    def test_compound_value_matches_nothing(self, indexed_db: grafeo.GrafeoDB, value: object) -> None:
         assert self._hits(indexed_db, {"tag": value}) == set()
+
+    def test_null_value_raises(self, indexed_db: grafeo.GrafeoDB) -> None:
+        # grafeo 0.6.4 refuses a null filter value; 0.6.2 and 0.6.3 matched nothing
+        with pytest.raises(grafeo.GrafeoError, match="compares with null"):
+            self._hits(indexed_db, {"tag": None})
 
     def test_empty_filter_is_no_filter(self, indexed_db: grafeo.GrafeoDB) -> None:
         assert len(self._hits(indexed_db, {})) == 2
